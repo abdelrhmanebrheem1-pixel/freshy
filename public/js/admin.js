@@ -1,6 +1,6 @@
 (() => {
   const UNIT = { kg: 'كيلو', half_kg: 'نصف كيلو', piece: 'قطعة', box: 'صندوق' };
-  const ST = { new: 'جديد', preparing: 'قيد التجهيز', delivering: 'قيد التوصيل', completed: 'مكتمل', cancelled: 'ملغي' };
+  const ST = { new: 'طلب جديد', preparing: 'قيد التجهيز', delivering: 'خرج للتوصيل', completed: 'تم التسليم', cancelled: 'ملغي' };
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
@@ -14,7 +14,7 @@
     ['offers', 'العروض', ic('<path d="M20 12 12 20 4 12V4h8z"/><circle cx="8.5" cy="8.5" r="1.2"/>')],
     ['settings', 'الإعدادات', ic('<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.6-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>')],
   ];
-  let view = 'dash', cache = {};
+  let view = 'dash', cache = {}, liveTimer = null;
 
   /* ---------- شبكة ---------- */
   async function api(path, method = 'GET', body, raw) {
@@ -50,7 +50,7 @@
     $('#nav').innerHTML = h; $('#tabs').innerHTML = h;
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
-  function go(v) { view = v; renderNav(); $('#main').innerHTML = '<p>جاري التحميل...</p>'; guard(VIEWS[v])(); window.scrollTo(0, 0); }
+  function go(v) { view = v; if (liveTimer) clearInterval(liveTimer); liveTimer = null; renderNav(); $('#main').innerHTML = '<p>جاري التحميل...</p>'; guard(VIEWS[v])(); window.scrollTo(0, 0); if (v === 'orders') liveTimer = setInterval(() => { if (!document.hidden && view === 'orders') guard(() => orders(true))(); }, 15000); else if (v === 'dash') liveTimer = setInterval(() => { if (!document.hidden && view === 'dash') guard(dash)(); }, 30000); }
 
   /* ---------- نافذة ---------- */
   function dialog(title, html) { $('#dT').textContent = title; $('#dB').innerHTML = html; $('#dlg').hidden = false; }
@@ -115,10 +115,12 @@
 
   /* ---------- الطلبات ---------- */
   let ordFilter = '';
-  async function orders() {
+  async function orders(silent = false) {
     const list = await api('/orders' + (ordFilter ? '?status=' + ordFilter : ''));
+    const previousNewest = cache.orders?.[0]?.id || 0;
     cache.orders = list;
-    $('#main').innerHTML = `<div class="bar"><h1 class="t">الطلبات</h1></div>
+    if (silent && previousNewest && list[0]?.id > previousNewest) toast('وصل طلب جديد إلى المتجر');
+    $('#main').innerHTML = `<div class="bar"><div><h1 class="t">الطلبات</h1><div class="help">تتحدث الطلبات تلقائياً كل 15 ثانية</div></div><button class="btn y sm" data-refresh-orders>تحديث الآن ↻</button></div>
       <div class="chips"><button class="chip${!ordFilter ? ' on' : ''}" data-f="">الكل</button>${Object.entries(ST).map(([k, v]) => `<button class="chip${ordFilter === k ? ' on' : ''}" data-f="${k}">${v}</button>`).join('')}</div>
       ${list.length ? list.map((o) => `<div class="ord" data-id="${o.id}"><div class="h"><b>#${nf.format(o.order_no)}</b>
         <select data-st aria-label="حالة الطلب">${Object.entries(ST).map(([k, v]) => `<option value="${k}"${o.status === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
@@ -129,6 +131,7 @@
         <button class="btn g sm" data-del-order>حذف الطلب</button></div>`).join('') : '<p class="help">لا توجد طلبات.</p>'}`;
   }
   document.addEventListener('click', guard(async (e) => {
+    if (e.target.closest('[data-refresh-orders]')) return orders();
     const f = e.target.closest('[data-f]'); if (f) { ordFilter = f.dataset.f; return orders(); }
     const d = e.target.closest('[data-del-order]');
     if (d && confirm('حذف هذا الطلب نهائياً؟')) { await api('/orders/' + d.closest('.ord').dataset.id, 'DELETE'); orders(); }
