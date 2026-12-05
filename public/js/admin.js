@@ -43,11 +43,13 @@
   async function start() {
     try { await api('/me'); } catch { return showLogin(); }
     $('#login').hidden = true; $('#app').hidden = false;
+    if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
     renderNav(); go(view);
   }
   function renderNav() {
     const h = NAV.map(([k, n, i]) => `<button class="nv${k === view ? ' on' : ''}" data-v="${k}">${i}<span>${n}</span></button>`).join('');
-    $('#nav').innerHTML = h; $('#tabs').innerHTML = h;
+    const delivery = '<a class="nv" href="/delivery/">🚚<span>لوحة الدليفري</span></a>';
+    $('#nav').innerHTML = h + delivery; $('#tabs').innerHTML = h;
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
   function go(v) { view = v; if (liveTimer) clearInterval(liveTimer); liveTimer = null; renderNav(); $('#main').innerHTML = '<p>جاري التحميل...</p>'; guard(VIEWS[v])(); window.scrollTo(0, 0); if (v === 'orders') liveTimer = setInterval(() => { if (!document.hidden && view === 'orders') guard(() => orders(true))(); }, 15000); else if (v === 'dash') liveTimer = setInterval(() => { if (!document.hidden && view === 'dash') guard(dash)(); }, 30000); }
@@ -119,7 +121,7 @@
     const list = await api('/orders' + (ordFilter ? '?status=' + ordFilter : ''));
     const previousNewest = cache.orders?.[0]?.id || 0;
     cache.orders = list;
-    if (silent && previousNewest && list[0]?.id > previousNewest) toast('وصل طلب جديد إلى المتجر');
+    if (silent && previousNewest && list[0]?.id > previousNewest) {\n      toast('وصل طلب جديد إلى المتجر');\n      if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('Freshy — طلب جديد', { body: 'وصل طلب جديد رقم ' + (list[0].order_no || list[0].id), icon: '/logo.svg' }); } catch {} }\n      try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const ctx = new C(), osc = ctx.createOscillator(), gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 880; gain.gain.value = 0.12; osc.start(); osc.stop(ctx.currentTime + 0.22); osc.onended = () => ctx.close(); } } catch {}\n    }
     $('#main').innerHTML = `<div class="bar"><div><h1 class="t">الطلبات</h1><div class="help">تتحدث الطلبات تلقائياً كل 15 ثانية</div></div><button class="btn y sm" data-refresh-orders>تحديث الآن ↻</button></div>
       <div class="chips"><button class="chip${!ordFilter ? ' on' : ''}" data-f="">الكل</button>${Object.entries(ST).map(([k, v]) => `<button class="chip${ordFilter === k ? ' on' : ''}" data-f="${k}">${v}</button>`).join('')}</div>
       ${list.length ? list.map((o) => `<div class="ord" data-id="${o.id}"><div class="h"><b>#${nf.format(o.order_no)}</b>
@@ -128,10 +130,11 @@
         <span class="help">${esc(o.created_at)} (UTC)</span></div>
         <ul>${o.items.map((i) => `<li>${esc(i.name)} — ${nf.format(i.qty)} ${UNIT[i.unit] || ''} × ${nf.format(i.price)} = ${nf.format(i.line)}</li>`).join('')}</ul>
         <div class="row"><span>توصيل: ${o.delivery_fee ? money(o.delivery_fee) : 'مجاني'}</span><b>الإجمالي ${money(o.total)}</b></div>
+        <div class="assign"><label>مندوب التوصيل<input data-driver value="${esc(o.driver_name || '')}" placeholder="اكتب اسم المندوب"></label><button class="btn y sm" data-assign-driver>إسناد للمندوب</button></div>
         <button class="btn g sm" data-del-order>حذف الطلب</button></div>`).join('') : '<p class="help">لا توجد طلبات.</p>'}`;
   }
   document.addEventListener('click', guard(async (e) => {
-    if (e.target.closest('[data-refresh-orders]')) return orders();
+    if (e.target.closest('[data-refresh-orders]')) return orders();\n    const assign = e.target.closest('[data-assign-driver]');\n    if (assign) { const card = assign.closest('.ord'), name = card.querySelector('[data-driver]').value.trim(); if (!name) return toast('اكتب اسم مندوب التوصيل'); const status = card.querySelector('[data-st]').value; await api('/orders/' + card.dataset.id, 'PUT', { driver_name: name, status: status === 'new' ? 'preparing' : status }); toast('تم إسناد الطلب إلى ' + name); return orders(); }
     const f = e.target.closest('[data-f]'); if (f) { ordFilter = f.dataset.f; return orders(); }
     const d = e.target.closest('[data-del-order]');
     if (d && confirm('حذف هذا الطلب نهائياً؟')) { await api('/orders/' + d.closest('.ord').dataset.id, 'DELETE'); orders(); }
