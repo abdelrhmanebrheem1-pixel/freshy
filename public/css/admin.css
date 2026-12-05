@@ -70,3 +70,5 @@ h1.t{font-size:1.6rem;font-weight:900;color:var(--red-dark)}
  .tabs .nv{flex-direction:column;gap:0;font-size:.68rem;padding:5px 6px;color:#fff}.tabs .nv.on{background:var(--yellow);color:var(--red-dark)}
  .main{padding-top:14px}
 }
+
+.assign{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0}.assign label{flex:1;min-width:180px}
