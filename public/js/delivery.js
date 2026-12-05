@@ -1,0 +1,16 @@
+(() => {
+ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const nf=new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}), money=n=>nf.format(n)+' ج.م';
+ const labels={preparing:'قيد التجهيز',delivering:'مع المندوب'};
+ async function api(path,method='GET',body){const opt={method,credentials:'same-origin',headers:{}};if(body!==undefined){opt.headers['content-type']='application/json';opt.body=JSON.stringify(body)}const r=await fetch('/api/admin'+path,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'حدث خطأ');return d}
+ let timer=null,seen=new Set();
+ function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;setTimeout(()=>$('#toast').hidden=true,2500)}
+ function login(){ $('#app').hidden=true;$('#login').hidden=false;if(timer)clearInterval(timer)}
+ async function load(silent=false){const list=await api('/delivery');if(silent){for(const o of list){if(!seen.has(o.id)){seen.add(o.id);toast('طلب توصيل جديد #' + o.order_no)}}}else list.forEach(o=>seen.add(o.id));
+ $('#orders').innerHTML=list.length?list.map(o=>'<article class="delivery-card" data-id="'+o.id+'"><div class="delivery-head"><h2>طلب #'+nf.format(o.order_no)+'</h2><span class="tag">'+(labels[o.status]||esc(o.status))+'</span></div><p><b>المندوب:</b> '+esc(o.driver_name)+'</p><p><b>العميل:</b> '+esc(o.customer_name)+' — <a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a></p><p><b>العنوان:</b> '+esc(o.address)+'</p>'+(o.notes?'<p><b>ملاحظات:</b> '+esc(o.notes)+'</p>':'')+'<ul>'+o.items.map(i=>'<li>'+esc(i.name)+' — '+nf.format(i.qty)+' × '+money(i.price)+'</li>').join('')+'</ul><p><b>الإجمالي: '+money(o.total)+'</b></p><div class="delivery-actions">'+(o.status==='preparing'?'<button class="btn" data-status="delivering">استلمت الطلب وخرجت للتوصيل</button>':'')+'<button class="btn y" data-status="completed">تم التسليم للعميل</button><a class="btn g" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.address)+'" target="_blank" rel="noopener">فتح العنوان على الخريطة</a></div></article>').join(''):'<div class="empty"><h2>لا توجد طلبات مسندة حالياً</h2><p class="help">عندما يسند المدير طلباً إلى مندوب، سيظهر هنا.</p></div>'}
+ $('#lf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;$('#lerr').textContent='';try{await api('/login','POST',{username:f.username.value,password:f.password.value});$('#login').hidden=true;$('#app').hidden=false;await load();timer=setInterval(()=>{if(!document.hidden)load(true).catch(e=>toast(e.message))},15000)}catch(x){$('#lerr').textContent=x.message}});
+ $('#refresh').addEventListener('click',()=>load().catch(e=>toast(e.message)));
+ $('#logout').addEventListener('click',async()=>{try{await api('/logout','POST',{})}catch{}login()});
+ $('#orders').addEventListener('click',async e=>{const b=e.target.closest('[data-status]');if(!b)return;const card=b.closest('[data-id]');try{await api('/orders/'+card.dataset.id,'PUT',{status:b.dataset.status});toast('تم تحديث حالة الطلب');await load()}catch(x){toast(x.message)}});
+ api('/me').then(async()=>{$('#login').hidden=true;$('#app').hidden=false;await load();timer=setInterval(()=>{if(!document.hidden)load(true).catch(e=>toast(e.message))},15000)}).catch(login);
+})();
