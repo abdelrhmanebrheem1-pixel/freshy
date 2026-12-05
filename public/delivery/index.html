@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#FBBF1F">
+<title>Freshy | لوحة الدليفري</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/css/admin.css">
+<style>.delivery-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.delivery-card{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}.delivery-card h2{color:var(--red-dark);font-size:1.2rem}.delivery-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.delivery-card ul{padding-inline-start:22px;margin:8px 0}.tag{display:inline-block;background:var(--yellow-soft);padding:3px 10px;border-radius:20px;font-weight:800}.empty{background:var(--paper);padding:28px;border:2px dashed var(--line);border-radius:18px;text-align:center}</style>
+</head><body>
+<div id="login" class="login"><form id="lf" class="login-box"><img src="/logo.svg" width="72" height="60" alt=""><h1>لوحة الدليفري</h1><p class="help">سجّل الدخول لعرض الطلبات المسندة إليك.</p><label>اسم المستخدم<input name="username" autocomplete="username" required></label><label>كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label><div id="lerr" class="err"></div><button class="btn" type="submit">دخول</button></form></div>
+<div id="app" class="main" hidden><div class="delivery-head"><div><h1 class="t">طلبات التوصيل</h1><p class="help">تتحدث القائمة تلقائياً كل 15 ثانية</p></div><div><button id="refresh" class="btn y sm">تحديث ↻</button> <a class="btn g sm" href="/admin/">لوحة الإدارة</a> <button id="logout" class="btn g sm">خروج</button></div></div><div id="orders"></div></div>
+<div id="toast" class="toast" hidden></div><script src="/js/delivery.js" defer></script></body></html>
