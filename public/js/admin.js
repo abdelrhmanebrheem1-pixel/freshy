@@ -119,9 +119,9 @@
   let ordFilter = '';
   async function orders(silent = false) {
     const list = await api('/orders' + (ordFilter ? '?status=' + ordFilter : ''));
-    const previousNewest = cache.orders?.[0]?.id || 0;
+    const hadOrdersSnapshot = Array.isArray(cache.orders);\n    const previousNewest = cache.orders?.[0]?.id || 0;
     cache.orders = list;
-    if (silent && previousNewest && list[0]?.id > previousNewest) {
+    if (silent && hadOrdersSnapshot && list[0]?.id > previousNewest) {
       toast('وصل طلب جديد إلى المتجر');
       if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('Freshy — طلب جديد', { body: 'وصل طلب جديد رقم ' + (list[0].order_no || list[0].id), icon: '/logo.svg' }); } catch {} }
       try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const ctx = new C(), osc = ctx.createOscillator(), gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 880; gain.gain.value = 0.12; osc.start(); osc.stop(ctx.currentTime + 0.22); osc.onended = () => ctx.close(); } } catch {}
