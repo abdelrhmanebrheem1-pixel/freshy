@@ -8,7 +8,7 @@ const SESSION_HOURS = 12;
 const UNITS = ['kg', 'half_kg', 'piece', 'box'];
 const STATUSES = ['new', 'preparing', 'delivering', 'completed', 'cancelled'];
 const MAX_IMG = 1_300_000; // bytes
-const PUBLIC_SETTINGS = ['store_name', 'tagline', 'whatsapp', 'phone', 'address', 'hero_image_id',
+const PUBLIC_SETTINGS = ['store_name', 'tagline', 'phone', 'address', 'hero_image_id',
   'hero_title', 'hero_subtitle', 'announcement', 'delivery_fee', 'free_delivery_over', 'min_order'];
 
 const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
