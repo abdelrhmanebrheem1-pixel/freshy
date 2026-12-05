@@ -121,7 +121,11 @@
     const list = await api('/orders' + (ordFilter ? '?status=' + ordFilter : ''));
     const previousNewest = cache.orders?.[0]?.id || 0;
     cache.orders = list;
-    if (silent && previousNewest && list[0]?.id > previousNewest) {\n      toast('وصل طلب جديد إلى المتجر');\n      if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('Freshy — طلب جديد', { body: 'وصل طلب جديد رقم ' + (list[0].order_no || list[0].id), icon: '/logo.svg' }); } catch {} }\n      try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const ctx = new C(), osc = ctx.createOscillator(), gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 880; gain.gain.value = 0.12; osc.start(); osc.stop(ctx.currentTime + 0.22); osc.onended = () => ctx.close(); } } catch {}\n    }
+    if (silent && previousNewest && list[0]?.id > previousNewest) {
+      toast('وصل طلب جديد إلى المتجر');
+      if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('Freshy — طلب جديد', { body: 'وصل طلب جديد رقم ' + (list[0].order_no || list[0].id), icon: '/logo.svg' }); } catch {} }
+      try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const ctx = new C(), osc = ctx.createOscillator(), gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 880; gain.gain.value = 0.12; osc.start(); osc.stop(ctx.currentTime + 0.22); osc.onended = () => ctx.close(); } } catch {}
+    }
     $('#main').innerHTML = `<div class="bar"><div><h1 class="t">الطلبات</h1><div class="help">تتحدث الطلبات تلقائياً كل 15 ثانية</div></div><button class="btn y sm" data-refresh-orders>تحديث الآن ↻</button></div>
       <div class="chips"><button class="chip${!ordFilter ? ' on' : ''}" data-f="">الكل</button>${Object.entries(ST).map(([k, v]) => `<button class="chip${ordFilter === k ? ' on' : ''}" data-f="${k}">${v}</button>`).join('')}</div>
       ${list.length ? list.map((o) => `<div class="ord" data-id="${o.id}"><div class="h"><b>#${nf.format(o.order_no)}</b>
@@ -134,7 +138,9 @@
         <button class="btn g sm" data-del-order>حذف الطلب</button></div>`).join('') : '<p class="help">لا توجد طلبات.</p>'}`;
   }
   document.addEventListener('click', guard(async (e) => {
-    if (e.target.closest('[data-refresh-orders]')) return orders();\n    const assign = e.target.closest('[data-assign-driver]');\n    if (assign) { const card = assign.closest('.ord'), name = card.querySelector('[data-driver]').value.trim(); if (!name) return toast('اكتب اسم مندوب التوصيل'); const status = card.querySelector('[data-st]').value; await api('/orders/' + card.dataset.id, 'PUT', { driver_name: name, status: status === 'new' ? 'preparing' : status }); toast('تم إسناد الطلب إلى ' + name); return orders(); }
+    if (e.target.closest('[data-refresh-orders]')) return orders();
+    const assign = e.target.closest('[data-assign-driver]');
+    if (assign) { const card = assign.closest('.ord'), name = card.querySelector('[data-driver]').value.trim(); if (!name) return toast('اكتب اسم مندوب التوصيل'); const status = card.querySelector('[data-st]').value; await api('/orders/' + card.dataset.id, 'PUT', { driver_name: name, status: status === 'new' ? 'preparing' : status }); toast('تم إسناد الطلب إلى ' + name); return orders(); }
     const f = e.target.closest('[data-f]'); if (f) { ordFilter = f.dataset.f; return orders(); }
     const d = e.target.closest('[data-del-order]');
     if (d && confirm('حذف هذا الطلب نهائياً؟')) { await api('/orders/' + d.closest('.ord').dataset.id, 'DELETE'); orders(); }
