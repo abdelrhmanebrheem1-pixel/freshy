@@ -1,5 +1,7 @@
 # Freshy — متجر خضروات وفواكه طازجة
 
+Preview deployment trigger. متجر عربي RTL متجاوب على Cloudflare Pages + Workers + D1.
+
 متجر عربي RTL متجاوب على Cloudflare Workers + Static Assets + D1. يشمل واجهة تسوق، بحث وتصنيفات وسلة، تسجيل طلبات، إرسال ملخص الطلب عبر WhatsApp، ولوحة إدارة.
 
 ## البنية
