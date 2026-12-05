@@ -1,0 +1,15 @@
+{
+  "name": "freshy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "متجر فريشي لبيع الخضروات والفواكه الطازجة - Cloudflare Workers + D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply freshy-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply freshy-db --remote",
+    "db:sample:local": "wrangler d1 execute freshy-db --local --file=seed/sample_products.sql",
+    "db:sample:remote": "wrangler d1 execute freshy-db --remote --file=seed/sample_products.sql"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

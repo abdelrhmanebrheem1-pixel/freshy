@@ -1,0 +1,20 @@
+# إعدادات نشر Freshy على Cloudflare Workers
+name = "freshy"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+# الملفات الثابتة (الواجهة) تُخدم من مجلد public
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# طلبات /api/* تمر على الـ Worker أولاً، والباقي يُخدم مباشرة
+run_worker_first = ["/api/*"]
+
+# قاعدة البيانات D1
+# بعد تنفيذ: npx wrangler d1 create freshy-db
+# انسخ الـ database_id الظاهر وضعه هنا
+[[d1_databases]]
+binding = "DB"
+database_name = "freshy-db"
+database_id = "ضع-database_id-هنا"
+migrations_dir = "migrations"
