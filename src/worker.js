@@ -216,7 +216,8 @@ async function deliveryApi(req, env, p, m) {
     const { results } = await env.DB.prepare("SELECT * FROM orders WHERE driver_name != '' AND status IN ('preparing','delivering') ORDER BY id DESC LIMIT 200").all();
     return json(results.map((o) => ({ ...o, order_no: 1000 + o.id, items: JSON.parse(o.items) })));
   }
-  const match = p.match(/^\\/api\\/delivery\\/orders\\/(\\d+)$/);
+  const parts = p.split('/');
+  const match = parts.length === 5 && parts[1] === 'api' && parts[2] === 'delivery' && parts[3] === 'orders' && /^[0-9]+$/.test(parts[4]) ? [p, parts[4]] : null;
   if (match && m === 'PUT') {
     const id = +match[1], b = await req.json().catch(() => ({}));
     if (!['delivering','completed'].includes(b.status)) throw fail('حالة غير صحيحة');
