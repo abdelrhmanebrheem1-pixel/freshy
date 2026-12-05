@@ -248,7 +248,6 @@
         <div class="g2"><label>عنوان فوق الصورة (اختياري)<input name="hero_title" value="${esc(s.hero_title)}"></label><label>نص فرعي (اختياري)<input name="hero_subtitle" value="${esc(s.hero_subtitle)}"></label></div>
         <h2>بيانات المتجر</h2>
         <div class="g2"><label>اسم المتجر<input name="store_name" value="${esc(s.store_name)}"></label><label>الشعار النصي<input name="tagline" value="${esc(s.tagline)}"></label></div>
-        <label>رقم واتساب لاستقبال الطلبات<input name="whatsapp" inputmode="tel" placeholder="01xxxxxxxxx أو 201xxxxxxxxx" value="${esc(s.whatsapp)}"><span class="help">الأرقام التي تبدأ بـ 0 تُحوَّل تلقائياً لكود مصر 20.</span></label>
         <div class="g2"><label>هاتف الاتصال<input name="phone" value="${esc(s.phone)}"></label><label>العنوان<input name="address" value="${esc(s.address)}"></label></div>
         <label>شريط إعلان أعلى الموقع (اختياري)<input name="announcement" value="${esc(s.announcement)}"></label>
         <h2>التوصيل</h2>
