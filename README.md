@@ -1,73 +1,21 @@
-# فريشي Freshy — متجر خضروات وفواكه (Cloudflare Workers + D1)
+# Freshy — متجر خضروات وفواكه طازجة
 
-متجر كامل: واجهة عملاء + لوحة تحكم عربية RTL + API آمن على Cloudflare Workers + قاعدة بيانات D1 فقط.
-الطلبات تُسجَّل في D1 ثم تُفتح رسالة واتساب منظمة جاهزة للإرسال لرقم المتجر.
+متجر عربي RTL متجاوب على Cloudflare Workers + Static Assets + D1. يشمل واجهة تسوق، بحث وتصنيفات وسلة، تسجيل طلبات، إرسال ملخص الطلب عبر WhatsApp، ولوحة إدارة.
 
-## الهيكل
-```
-src/worker.js            ← الـ API (Workers)
-migrations/0001_init.sql ← الجداول + الإعدادات الافتراضية
-seed/sample_products.sql ← بيانات تجريبية اختيارية (بدون صور)
-public/                  ← الواجهة (index.html) ولوحة التحكم (/admin)
-wrangler.toml            ← إعدادات النشر وربط D1
-```
+## البنية
+- src/worker.js: API ومنطق الخادم.
+- public/index.html: واجهة المتجر.
+- public/admin/index.html: لوحة الإدارة.
+- public/css و public/js: ملفات الواجهة.
+- migrations: مخطط D1.
+- seed: بيانات تجريبية اختيارية.
 
-## 1) التجهيز
-```bash
-npm install
-npx wrangler login
-```
+## تجهيز Cloudflare
+1. أنشئ D1 باسم freshy-db.
+2. ضع database_id في wrangler.toml بدل REPLACE_WITH_FRESHY_D1_DATABASE_ID.
+3. نفّذ npm install.
+4. أضف الأسرار: ADMIN_USERNAME و ADMIN_PASSWORD و SESSION_SECRET باستخدام wrangler secret put. لا ترفعها إلى GitHub.
+5. نفّذ npm run db:migrate:remote.
+6. اختبر npm run dev ثم انشر npm run deploy.
 
-## 2) إنشاء قاعدة D1 وربطها
-```bash
-npx wrangler d1 create freshy-db
-```
-انسخ `database_id` الظاهر وضعه في `wrangler.toml` مكان `ضع-database_id-هنا`.
-
-## 3) إنشاء الجداول
-```bash
-npm run db:migrate:remote      # على Cloudflare
-npm run db:migrate:local       # للتجربة المحلية
-# اختياري: منتجات تجريبية لمعاينة الشكل (احذفها لاحقاً من اللوحة)
-npm run db:sample:remote
-```
-
-## 4) بيانات دخول المدير (Secrets — لا تُكتب في الملفات)
-```bash
-npx wrangler secret put ADMIN_USERNAME
-npx wrangler secret put ADMIN_PASSWORD     # كلمة مرور قوية
-npx wrangler secret put SESSION_SECRET     # نص عشوائي طويل (32+ حرفاً)
-```
-توليد نص عشوائي: `openssl rand -base64 48`
-
-## 5) النشر
-```bash
-npm run deploy
-```
-لوحة التحكم: `https://اسم-موقعك/admin`
-
-## النشر من GitHub
-1. ارفع المشروع على GitHub (الملف `.gitignore` يمنع رفع الأسرار).
-2. Cloudflare Dashboard ← Workers & Pages ← Create ← Import a repository.
-3. Build command: (فارغ)  — Deploy command: `npx wrangler deploy`.
-4. أضف الـ Secrets الثلاثة من Settings ← Variables and Secrets، وتأكد من ربط D1 بالاسم `DB` (موجود في wrangler.toml).
-
-## التجربة محلياً
-```bash
-cp .dev.vars.example .dev.vars   # عدّل القيم
-npm run db:migrate:local
-npm run dev
-```
-
-## أول خطوات بعد الدخول
-1. **الإعدادات**: ارفع صورة الـ Hero، وضع **رقم واتساب** المتجر ورسوم التوصيل.
-2. **الأقسام**: عدّل/أضف الأقسام وارفع صورة لكل قسم.
-3. **المنتجات**: أضف المنتجات وصورها وأسعارها ووحدات البيع.
-4. **العروض**: اختر منتجاً وحدد نسبة الخصم (وتاريخ الانتهاء اختيارياً).
-
-## ملاحظات
-- الصور تُضغط في المتصفح وتُخزَّن داخل D1 وتُخدم من `/api/img/:id` مع كاش طويل.
-- الأسعار والإجمالي يُحسبان **على الخادم** من قاعدة البيانات، فلا يمكن التلاعب بها من المتصفح.
-- حماية الدخول: كوكي HttpOnly + Secure + SameSite=Strict، وحد لمحاولات الدخول الفاشلة، وفحص Origin للطلبات.
-- للـ SEO غيّر `YOUR-DOMAIN.com` في `public/robots.txt` و`public/sitemap.xml`.
-- وحدة "كيلو" تزيد بمقدار نصف كيلو؛ باقي الوحدات بمقدار 1.
+البيانات التجريبية اختيارية: npm run db:sample:remote. لا تشغلها على قاعدة الإنتاج إلا إذا أردت المنتجات التجريبية. أضف رقم واتساب والهاتف والعنوان ورسوم التوصيل والمنتجات الحقيقية من لوحة الإدارة. الطلبات تسجل في D1 ثم يفتح WhatsApp؛ لا توجد بوابة دفع إلكتروني حالياً.
