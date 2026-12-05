@@ -1,6 +1,6 @@
 name = "freshy"
 main = "src/worker.js"
-compatibility_date = "2025-01-01"
+compatibility_date = "2025-09-01"
 
 [assets]
 directory = "./public"
@@ -10,5 +10,5 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "freshy-db"
-database_id = "REPLACE_WITH_FRESHY_D1_DATABASE_ID"
+database_id = "405f2d2e-8b13-40a5-a3cb-fe8cbf75565d"
 migrations_dir = "migrations"
