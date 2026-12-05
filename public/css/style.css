@@ -1,7 +1,7 @@
 :root{
-  --yellow:#176b45; --yellow-2:#2f8b5e; --yellow-soft:#eaf5ed;
-  --red:#176b45; --red-dark:#104d34; --cream:#fbfaf5; --paper:#ffffff;
-  --ink:#24372d; --muted:#718078; --line:#e4ebe4; --ok:#1E8E4E;
+  --yellow:#FBBF1F; --yellow-2:#FFD65A; --yellow-soft:#FFF1BF;
+  --red:#C62320; --red-dark:#9E1816; --cream:#FFF8E6; --paper:#FFFDF6;
+  --ink:#3A1E17; --muted:#8A6F62; --line:#F0E2BD; --ok:#1E8E4E;
   --r:18px; --shadow:0 6px 22px rgba(158,24,22,.10);
   font-family:'Cairo',system-ui,'Segoe UI',Tahoma,sans-serif;
 }
@@ -174,3 +174,36 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 button,.btn,.add{transition:filter .15s ease,transform .15s ease}
 button:hover,.btn:hover,.add:hover{filter:brightness(.96)}
 :focus-visible{outline-color:#176b45}
+
+
+/* Freshy brand system — warm yellow, deep red and cream */
+.top{background:var(--yellow);box-shadow:0 3px 18px rgba(158,24,22,.10)}
+.brand{color:var(--red-dark)}
+.brand em{color:#8b4a28}
+.cart-btn{background:var(--red);border-radius:14px}
+.search input{border:2px solid #fff;background:#fff8e6;border-radius:14px}
+.search svg{color:var(--red)}
+.hero{background:linear-gradient(135deg,#ffe27b 0%,#fff4c9 55%,#f8d34e 100%);border-radius:0 0 30px 30px}
+.hero-brand{color:var(--red-dark);min-height:clamp(230px,34vw,390px);justify-content:center;text-align:right}
+.hero-brand img{filter:drop-shadow(0 10px 15px #9e181622)}
+.hero-brand p{color:#8b4a28}
+.hero-brand:after{content:"طازة لباب بيتك";background:var(--red);color:#fff;border-radius:30px;padding:9px 18px;font-weight:900;box-shadow:0 8px 20px #9e181622}
+.h2,.h3{color:var(--red-dark)}
+.cat{border-color:#ead9a9;background:#fffdf6}
+.cat[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}
+.cat .ph{background:#fff1bf;color:var(--red)}
+.card{border-color:#f0e2bd;box-shadow:0 8px 22px #9e181610}
+.card .ph{background:#fff7df}
+.card h3{color:#65251b}
+.price b{color:var(--red)}
+.add{background:var(--yellow);color:var(--red-dark);box-shadow:inset 0 -3px 0 #9e181622}
+.offers{background:var(--red);border-radius:26px}
+.off-head h2{color:var(--yellow)}
+.foot{background:var(--red-dark);color:#ffe9b0;border-radius:26px 26px 0 0}
+.bnav{background:var(--red);border-top:0}
+.bnav button{color:#fff}
+.bnav button:active,.bnav button.on{background:var(--yellow);color:var(--red-dark)}
+.drawer-head{background:var(--yellow);color:var(--red-dark)}
+.btn{background:var(--red)}
+.btn.ghost{color:var(--red);border-color:var(--red)}
+@media(max-width:640px){.hero-brand{justify-content:center;text-align:center;gap:12px}.hero-brand:after{display:none}}
