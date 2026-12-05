@@ -142,22 +142,9 @@
     $('#modal').hidden = true; $('#scrim').hidden = true;
   }
 
-  /* ---------- إتمام الطلب + واتساب ---------- */
+  /* ---------- إتمام الطلب ---------- */
   const saved = () => { try { return JSON.parse(localStorage.getItem('freshy_cust') || '{}'); } catch { return {}; } };
   const latin = (s) => s.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-  function waNumber(raw) {
-    let n = String(raw || '').replace(/[^\d]/g, '');
-    if (n.startsWith('00')) n = n.slice(2);
-    if (n.startsWith('0')) n = '20' + n.slice(1);
-    return n;
-  }
-  function waMessage(o, c) {
-    const l = o.items.map((i, k) => `${k + 1}) ${i.name} — ${nf.format(i.qty)} ${UNIT[i.unit]} × ${nf.format(i.price)} = ${nf.format(i.line)} ج.م`);
-    return [`🛒 *طلب جديد #${o.order_no}*`, `*${S.settings.store_name || 'فريشي'}*`, '', '👤 الاسم: ' + c.name, '📞 الهاتف: ' + c.phone, '📍 العنوان: ' + c.address,
-      c.notes ? '📝 ملاحظات: ' + c.notes : '', '', '━━━━━━━━━━', ...l, '━━━━━━━━━━',
-      `المجموع: ${nf.format(o.subtotal)} ج.م`, `التوصيل: ${o.delivery_fee ? nf.format(o.delivery_fee) + ' ج.م' : 'مجاني'}`, `*الإجمالي: ${nf.format(o.total)} ج.م*`]
-      .filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
-  }
   function openCheckout() {
     const lines = cartLines(); if (!lines.length) return;
     const t = totals(lines), sv = saved();
@@ -169,7 +156,7 @@
       <div class="fld"><label for="cx">ملاحظات التوصيل (اختياري)</label><input id="cx" name="notes" placeholder="مثال: الاتصال قبل الوصول"></div>
       <div class="sum"><div><span>المجموع</span><span>${money(t.sub)}</span></div><div><span>التوصيل</span><span>${t.fee ? money(t.fee) : 'مجاني'}</span></div><div class="grand"><span>الإجمالي</span><span>${money(t.total)}</span></div></div>
       <div class="err" id="ckErr"></div>
-      <button class="btn wa" type="submit">${I.wa} تأكيد الطلب وإرساله عبر واتساب</button></form>`;
+      <button class="btn" type="submit">تأكيد الطلب</button></form>`;
     $('#modal').hidden = false; $('#drawer').classList.remove('open');
     setTimeout(() => $('#cn').focus(), 50);
   }
@@ -188,19 +175,15 @@
       if (!res.ok) { if (res.status === 409) load(); throw new Error(o.error || 'تعذر إرسال الطلب'); }
       try { localStorage.setItem('freshy_cust', JSON.stringify({ name: c.name, phone: c.phone, address: c.address })); } catch {}
       cart = {}; renderCart();
-      const num = waNumber(o.whatsapp || S.settings.whatsapp);
-      const url = num ? `https://wa.me/${num}?text=${encodeURIComponent(waMessage(o, c))}` : '';
-      showDone(o, url);
-      if (url) window.open(url, '_blank', 'noopener');
-    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.innerHTML = `${I.wa} تأكيد الطلب وإرساله عبر واتساب`; }
+      showDone(o);
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'تأكيد الطلب'; }
   }
-  function showDone(o, url) {
-    $('#mT').textContent = 'تم تسجيل طلبك';
+  function showDone(o) {
+    $('#mT').textContent = 'تم استلام طلبك';
     $('#modalBody').innerHTML = `<div class="pad center"><div class="ok-ic">${I.check}</div>
       <h3 class="h3">رقم طلبك #${nf.format(o.order_no)}</h3>
-      <p>${url ? 'اضغط "إرسال" داخل واتساب لإكمال الطلب مع المتجر.' : 'سجّلنا طلبك وسنتواصل معك قريباً.'}</p>
+      <p>تم تسجيل طلبك بنجاح، وسيتم مراجعته وتجهيزه للتوصيل.</p>
       <p class="muted">الإجمالي: ${money(o.total)}</p>
-      ${url ? `<a class="btn wa" href="${esc(url)}" target="_blank" rel="noopener">${I.wa} فتح واتساب وإرسال الطلب</a>` : ''}
       <button class="btn ghost" data-close>متابعة التسوق</button></div>`;
   }
 
