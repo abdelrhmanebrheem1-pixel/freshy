@@ -2,7 +2,7 @@
  const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const nf=new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}), money=n=>nf.format(n)+' ج.م';
  const labels={preparing:'قيد التجهيز',delivering:'مع المندوب'};
- async function api(path,method='GET',body){const opt={method,credentials:'same-origin',headers:{}};if(body!==undefined){opt.headers['content-type']='application/json';opt.body=JSON.stringify(body)}const r=await fetch('/api/admin'+path,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'حدث خطأ');return d}
+ async function api(path,method='GET',body){const opt={method,credentials:'same-origin',headers:{}};if(body!==undefined){opt.headers['content-type']='application/json';opt.body=JSON.stringify(body)}const r=await fetch('/api/delivery'+path,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'حدث خطأ');return d}
  let timer=null,seen=new Set();
  function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;setTimeout(()=>$('#toast').hidden=true,2500)}
  function login(){ $('#app').hidden=true;$('#login').hidden=false;if(timer)clearInterval(timer)}
