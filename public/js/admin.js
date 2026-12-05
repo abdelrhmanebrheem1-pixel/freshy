@@ -119,7 +119,8 @@
   let ordFilter = '';
   async function orders(silent = false) {
     const list = await api('/orders' + (ordFilter ? '?status=' + ordFilter : ''));
-    const hadOrdersSnapshot = Array.isArray(cache.orders);\n    const previousNewest = cache.orders?.[0]?.id || 0;
+    const hadOrdersSnapshot = Array.isArray(cache.orders);
+    const previousNewest = cache.orders?.[0]?.id || 0;
     cache.orders = list;
     if (silent && hadOrdersSnapshot && list[0]?.id > previousNewest) {
       toast('وصل طلب جديد إلى المتجر');
