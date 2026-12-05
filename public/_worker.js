@@ -3,11 +3,12 @@
 
 const enc = new TextEncoder();
 const COOKIE = 'freshy_admin';
+const DELIVERY_COOKIE = 'freshy_delivery';
 const SESSION_HOURS = 12;
 const UNITS = ['kg', 'half_kg', 'piece', 'box'];
 const STATUSES = ['new', 'preparing', 'delivering', 'completed', 'cancelled'];
 const MAX_IMG = 1_300_000; // bytes
-const PUBLIC_SETTINGS = ['store_name', 'tagline', 'whatsapp', 'phone', 'address', 'hero_image_id',
+const PUBLIC_SETTINGS = ['store_name', 'tagline', 'phone', 'address', 'hero_image_id',
   'hero_title', 'hero_subtitle', 'announcement', 'delivery_fee', 'free_delivery_over', 'min_order'];
 
 const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
@@ -36,9 +37,9 @@ async function makeToken(env) {
   const p = b64u(enc.encode(JSON.stringify({ exp: Date.now() + SESSION_HOURS * 3600e3 })));
   return p + '.' + b64u(await hmac(env.SESSION_SECRET, p));
 }
-async function authed(req, env) {
+async function authed(req, env, cookieName = COOKIE) {
   if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 16) return false;
-  const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|; )' + COOKIE + '=([^;]+)'));
+  const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|; )' + cookieName + '=([^;]+)'));
   if (!m) return false;
   const [p, s] = m[1].split('.');
   if (!p || !s) return false;
@@ -46,7 +47,7 @@ async function authed(req, env) {
   if (!safeEq(enc.encode(expect), enc.encode(s))) return false;
   try { return JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))).exp > Date.now(); } catch { return false; }
 }
-const cookie = (v, age) => `${COOKIE}=${v}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`;
+const cookie = (v, age, name = COOKIE) => `${name}=${v}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`;
 
 /* ---------- أدوات ---------- */
 const priceAfter = (price, d) => (d ? Math.round(price * (100 - d)) / 100 : price);
@@ -92,6 +93,12 @@ async function api(req, env, url) {
   if ((r = p.match(/^\/api\/img\/(\d+)$/)) && m === 'GET') return image(env, +r[1]);
   if (p === '/api/orders' && m === 'POST') return createOrder(req, env);
   if (p === '/api/admin/login' && m === 'POST') return login(req, env);
+  if (p === '/api/delivery/login' && m === 'POST') return deliveryLogin(req, env);
+  if (p === '/api/delivery/logout' && m === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0, DELIVERY_COOKIE) });
+  if (p.startsWith('/api/delivery/')) {
+    if (!(await authed(req, env, DELIVERY_COOKIE))) throw fail('غير مصرح', 401);
+    return deliveryApi(req, env, p, m);
+  }
   if (p === '/api/admin/logout' && m === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });
   if (p.startsWith('/api/admin/')) {
     if (!(await authed(req, env))) throw fail('غير مصرح', 401);
@@ -192,6 +199,33 @@ async function login(req, env) {
   }
   await env.DB.prepare('DELETE FROM login_attempts WHERE ip = ?').bind(ip).run();
   return json({ ok: true }, 200, { 'set-cookie': cookie(await makeToken(env), SESSION_HOURS * 3600) });
+}
+
+/* ---------- دخول ولوحة الدليفري ---------- */
+async function deliveryLogin(req, env) {
+  if (!env.DELIVERY_USERNAME || !env.DELIVERY_PASSWORD || !env.SESSION_SECRET) throw fail('بيانات دخول الدليفري غير مضبوطة على الخادم', 500);
+  const b = await req.json().catch(() => ({}));
+  const okU = await sameSecret(b.username || '', env.DELIVERY_USERNAME);
+  const okP = await sameSecret(b.password || '', env.DELIVERY_PASSWORD);
+  if (!(okU && okP)) throw fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
+  return json({ ok: true }, 200, { 'set-cookie': cookie(await makeToken(env), SESSION_HOURS * 3600, DELIVERY_COOKIE) });
+}
+async function deliveryApi(req, env, p, m) {
+  if (p === '/api/delivery/me' && m === 'GET') return json({ ok: true });
+  if (p === '/api/delivery/orders' && m === 'GET') {
+    const { results } = await env.DB.prepare("SELECT * FROM orders WHERE driver_name != '' AND status IN ('preparing','delivering') ORDER BY id DESC LIMIT 200").all();
+    return json(results.map((o) => ({ ...o, order_no: 1000 + o.id, items: JSON.parse(o.items) })));
+  }
+  const parts = p.split('/');
+  const match = parts.length === 5 && parts[1] === 'api' && parts[2] === 'delivery' && parts[3] === 'orders' && /^[0-9]+$/.test(parts[4]) ? [p, parts[4]] : null;
+  if (match && m === 'PUT') {
+    const id = +match[1], b = await req.json().catch(() => ({}));
+    if (!['delivering','completed'].includes(b.status)) throw fail('حالة غير صحيحة');
+    const result = await env.DB.prepare("UPDATE orders SET status = ? WHERE id = ? AND driver_name != '' AND status IN ('preparing','delivering')").bind(b.status, id).run();
+    if (!result.meta.changes) throw fail('الطلب غير مسند إلى الدليفري', 404);
+    return json({ ok: true });
+  }
+  throw fail('غير موجود', 404);
 }
 
 /* ---------- لوحة التحكم ---------- */
