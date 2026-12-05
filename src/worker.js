@@ -172,7 +172,7 @@ async function createOrder(req, env) {
   const res = await env.DB.prepare(`INSERT INTO orders (customer_name, phone, address, notes, items, subtotal, delivery_fee, total)
     VALUES (?,?,?,?,?,?,?,?)`).bind(name, phone, address, notes, JSON.stringify(items), subtotal, fee, total).run();
   const id = res.meta.last_row_id;
-  return json({ id, order_no: 1000 + id, items, subtotal, delivery_fee: fee, total, whatsapp: s.whatsapp }, 201);
+  return json({ id, order_no: 1000 + id, items, subtotal, delivery_fee: fee, total, status: 'new' }, 201);
 }
 
 /* ---------- دخول المدير ---------- */
@@ -253,6 +253,10 @@ async function admin(req, env, url, p, m) {
     return json({ id: res.meta.last_row_id }, 201);
   }
 
+  if (p === '/api/admin/delivery' && m === 'GET') {
+    const { results } = await env.DB.prepare("SELECT * FROM orders WHERE driver_name != '' AND status IN ('preparing','delivering') ORDER BY id DESC LIMIT 200").all();
+    return json(results.map((o) => ({ ...o, order_no: 1000 + o.id, items: JSON.parse(o.items) })));
+  }
   if (p === '/api/admin/orders' && m === 'GET') {
     const st = url.searchParams.get('status');
     const q = STATUSES.includes(st)
@@ -265,8 +269,12 @@ async function admin(req, env, url, p, m) {
     const id = +r[1];
     if (m === 'PUT') {
       const b = await req.json().catch(() => ({}));
-      if (!STATUSES.includes(b.status)) throw fail('حالة غير صحيحة');
-      await env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?').bind(b.status, id).run();
+      if (b.status !== undefined && !STATUSES.includes(b.status)) throw fail('حالة غير صحيحة');
+      if (b.driver_name !== undefined) {
+        const driver = String(b.driver_name || '').trim().slice(0, 80);
+        await env.DB.prepare('UPDATE orders SET driver_name = ?, assigned_at = ? WHERE id = ?').bind(driver, driver ? new Date().toISOString() : null, id).run();
+      }
+      if (b.status !== undefined) await env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?').bind(b.status, id).run();
       return json({ ok: true });
     }
     if (m === 'DELETE') { await env.DB.prepare('DELETE FROM orders WHERE id = ?').bind(id).run(); return json({ ok: true }); }
