@@ -153,7 +153,7 @@
       <div class="fld"><label for="cn">الاسم</label><input id="cn" name="name" autocomplete="name" required value="${esc(sv.name || '')}"></div>
       <div class="fld"><label for="cp">رقم الهاتف</label><input id="cp" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required value="${esc(sv.phone || '')}"></div>
       <div class="fld"><label for="ca">العنوان بالتفصيل</label><textarea id="ca" name="address" autocomplete="street-address" placeholder="المنطقة، الشارع، رقم العمارة والدور" required>${esc(sv.address || '')}</textarea></div>
-      <div class="fld location-picker"><label>حدد موقع التوصيل على الخريطة <span class="muted">(مطلوب)</span></label><div class="map-actions"><button class="btn y sm" type="button" id="locateMe">تحديد موقعي الحالي</button><span id="locationStatus" class="help">اضغط على الخريطة لوضع دبوس مكانك</span></div><div id="deliveryMap" role="application" aria-label="خريطة تحديد عنوان التوصيل"></div><input type="hidden" id="deliveryLat"><input type="hidden" id="deliveryLng"><div class="selected-location" id="selectedLocation">لم يتم تحديد الموقع بعد</div></div>
+      <div class="fld location-picker"><label>حدد موقع التوصيل على الخريطة <span class="muted">(مطلوب)</span></label><div class="map-actions"><button class="btn y sm" type="button" id="locateMe">تحديد موقعي الحالي</button><span id="locationStatus" class="help">اضغط على الخريطة لوضع دبوس مكانك</span></div><div id="deliveryMap" role="application" aria-label="خريطة تحديد عنوان التوصيل"><div class="map-center-pin" aria-hidden="true">●</div></div><button class="btn map-confirm" type="button" id="confirmMapCenter">تأكيد المكان الموجود في منتصف الخريطة</button><input type="hidden" id="deliveryLat"><input type="hidden" id="deliveryLng"><div class="selected-location" id="selectedLocation">لم يتم تحديد الموقع بعد</div></div>
       <div class="fld"><label for="cx">ملاحظات التوصيل (اختياري)</label><input id="cx" name="notes" placeholder="مثال: الاتصال قبل الوصول"></div>
       <div class="sum"><div><span>المجموع</span><span>${money(t.sub)}</span></div><div><span>التوصيل</span><span>${t.fee ? money(t.fee) : 'مجاني'}</span></div><div class="grand"><span>الإجمالي</span><span>${money(t.total)}</span></div></div>
       <div class="err" id="ckErr"></div>
@@ -169,8 +169,9 @@
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(deliveryMap);
     const putPin = (p) => { if (deliveryMarker) deliveryMarker.setLatLng(p); else { deliveryMarker = L.marker(p, { draggable: true }).addTo(deliveryMap); deliveryMarker.on('dragend', () => putPin(deliveryMarker.getLatLng())); } $('#deliveryLat').value = p.lat.toFixed(7); $('#deliveryLng').value = p.lng.toFixed(7); $('#selectedLocation').textContent = `تم تحديد الموقع: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`; $('#locationStatus').textContent = 'يمكنك تحريك الدبوس لضبط المكان بدقة'; };
     deliveryMap.on('click', e => putPin(e.latlng));
+    $('#confirmMapCenter').onclick = () => { const center = deliveryMap.getCenter(); putPin(center); toast('تم حفظ موقع التوصيل على الخريطة'); };
     $('#locateMe').onclick = () => { if (!navigator.geolocation) return toast('تحديد الموقع غير مدعوم'); $('#locationStatus').textContent = 'جاري تحديد موقعك...'; navigator.geolocation.getCurrentPosition(pos => { const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }; deliveryMap.setView(p, 17); putPin(p); }, () => { $('#locationStatus').textContent = 'لم نتمكن من تحديد موقعك؛ اضغط على الخريطة لوضع الدبوس يدوياً'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }); };
-    setTimeout(() => deliveryMap.invalidateSize(), 100);
+    setTimeout(() => deliveryMap.invalidateSize(true), 250); setTimeout(() => deliveryMap.invalidateSize(true), 700);
   }
   async function submitOrder(e) {
     e.preventDefault();
