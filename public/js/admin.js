@@ -131,7 +131,7 @@
       <div class="chips"><button class="chip${!ordFilter ? ' on' : ''}" data-f="">الكل</button>${Object.entries(ST).map(([k, v]) => `<button class="chip${ordFilter === k ? ' on' : ''}" data-f="${k}">${v}</button>`).join('')}</div>
       ${list.length ? list.map((o) => `<div class="ord" data-id="${o.id}"><div class="h"><b>#${nf.format(o.order_no)}</b>
         <select data-st aria-label="حالة الطلب">${Object.entries(ST).map(([k, v]) => `<option value="${k}"${o.status === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div class="meta"><span>👤 ${esc(o.customer_name)} — <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></span><span>📍 ${esc(o.address)}</span>${o.notes ? `<span>📝 ${esc(o.notes)}</span>` : ''}
+        <div class="meta"><span>👤 ${esc(o.customer_name)} — <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></span><span>📍 ${esc(o.address)}</span>${o.latitude != null && o.longitude != null ? `<a class="map-link" href="${esc(o.location_url || `https://www.google.com/maps?q=${o.latitude},${o.longitude}`)}" target="_blank" rel="noopener">🗺️ فتح موقع العميل على الخريطة</a>` : ''}${o.notes ? `<span>📝 ${esc(o.notes)}</span>` : ''}
         <span class="help">${esc(o.created_at)} (UTC)</span></div>
         <ul>${o.items.map((i) => `<li>${esc(i.name)} — ${nf.format(i.qty)} ${UNIT[i.unit] || ''} × ${nf.format(i.price)} = ${nf.format(i.line)}</li>`).join('')}</ul>
         <div class="row"><span>توصيل: ${o.delivery_fee ? money(o.delivery_fee) : 'مجاني'}</span><b>الإجمالي ${money(o.total)}</b></div>
