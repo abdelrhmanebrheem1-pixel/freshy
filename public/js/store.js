@@ -153,12 +153,24 @@
       <div class="fld"><label for="cn">الاسم</label><input id="cn" name="name" autocomplete="name" required value="${esc(sv.name || '')}"></div>
       <div class="fld"><label for="cp">رقم الهاتف</label><input id="cp" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required value="${esc(sv.phone || '')}"></div>
       <div class="fld"><label for="ca">العنوان بالتفصيل</label><textarea id="ca" name="address" autocomplete="street-address" placeholder="المنطقة، الشارع، رقم العمارة والدور" required>${esc(sv.address || '')}</textarea></div>
+      <div class="fld location-picker"><label>حدد موقع التوصيل على الخريطة <span class="muted">(مطلوب)</span></label><div class="map-actions"><button class="btn y sm" type="button" id="locateMe">تحديد موقعي الحالي</button><span id="locationStatus" class="help">اضغط على الخريطة لوضع دبوس مكانك</span></div><div id="deliveryMap" role="application" aria-label="خريطة تحديد عنوان التوصيل"></div><input type="hidden" id="deliveryLat"><input type="hidden" id="deliveryLng"><div class="selected-location" id="selectedLocation">لم يتم تحديد الموقع بعد</div></div>
       <div class="fld"><label for="cx">ملاحظات التوصيل (اختياري)</label><input id="cx" name="notes" placeholder="مثال: الاتصال قبل الوصول"></div>
       <div class="sum"><div><span>المجموع</span><span>${money(t.sub)}</span></div><div><span>التوصيل</span><span>${t.fee ? money(t.fee) : 'مجاني'}</span></div><div class="grand"><span>الإجمالي</span><span>${money(t.total)}</span></div></div>
       <div class="err" id="ckErr"></div>
       <button class="btn" type="submit">تأكيد الطلب</button></form>`;
     $('#modal').hidden = false; $('#drawer').classList.remove('open');
-    setTimeout(() => $('#cn').focus(), 50);
+    setTimeout(() => { $('#cn').focus(); initDeliveryMap(); }, 80);
+  }
+  let deliveryMap = null, deliveryMarker = null;
+  function initDeliveryMap() {
+    const el = $('#deliveryMap'); if (!el || !window.L) { $('#locationStatus').textContent = 'تعذر تحميل الخريطة؛ حدّث الصفحة وحاول مرة أخرى'; return; }
+    if (deliveryMap) { deliveryMap.remove(); deliveryMap = null; deliveryMarker = null; }
+    deliveryMap = L.map(el).setView([29.3084, 30.8428], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(deliveryMap);
+    const putPin = (p) => { if (deliveryMarker) deliveryMarker.setLatLng(p); else { deliveryMarker = L.marker(p, { draggable: true }).addTo(deliveryMap); deliveryMarker.on('dragend', () => putPin(deliveryMarker.getLatLng())); } $('#deliveryLat').value = p.lat.toFixed(7); $('#deliveryLng').value = p.lng.toFixed(7); $('#selectedLocation').textContent = `تم تحديد الموقع: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`; $('#locationStatus').textContent = 'يمكنك تحريك الدبوس لضبط المكان بدقة'; };
+    deliveryMap.on('click', e => putPin(e.latlng));
+    $('#locateMe').addEventListener('click', () => { if (!navigator.geolocation) return toast('تحديد الموقع غير مدعوم'); $('#locationStatus').textContent = 'جاري تحديد موقعك...'; navigator.geolocation.getCurrentPosition(pos => { const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }; deliveryMap.setView(p, 17); putPin(p); }, () => { $('#locationStatus').textContent = 'لم نتمكن من تحديد موقعك؛ اضغط على الخريطة لوضع الدبوس يدوياً'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }); });
+    setTimeout(() => deliveryMap.invalidateSize(), 100);
   }
   async function submitOrder(e) {
     e.preventDefault();
@@ -167,10 +179,12 @@
     if (c.name.length < 2) return (err.textContent = 'اكتب الاسم');
     if (!/^\+?\d{8,15}$/.test(c.phone.replace(/[\s-]/g, ''))) return (err.textContent = 'رقم الهاتف غير صحيح');
     if (c.address.length < 5) return (err.textContent = 'اكتب العنوان بالتفصيل');
+    const latitude = Number($('#deliveryLat').value), longitude = Number($('#deliveryLng').value);
+    if (!$('#deliveryLat').value || !$('#deliveryLng').value || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return (err.textContent = 'حدد موقع التوصيل على الخريطة أولاً');
     err.textContent = ''; btn.disabled = true; btn.textContent = 'جاري إرسال الطلب...';
     try {
       const res = await fetch('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...c, items: Object.entries(cart).map(([id, qty]) => ({ id: +id, qty })) }) });
+        body: JSON.stringify({ ...c, latitude, longitude, items: Object.entries(cart).map(([id, qty]) => ({ id: +id, qty })) }) });
       const o = await res.json();
       if (!res.ok) { if (res.status === 409) load(); throw new Error(o.error || 'تعذر إرسال الطلب'); }
       try { localStorage.setItem('freshy_cust', JSON.stringify({ name: c.name, phone: c.phone, address: c.address })); } catch {}
