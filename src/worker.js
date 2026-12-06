@@ -139,6 +139,10 @@ async function createOrder(req, env) {
   const phone = String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 16);
   const address = String(b.address || '').trim().slice(0, 300);
   const notes = String(b.notes || '').trim().slice(0, 300);
+  const latitude = b.latitude == null || b.latitude === '' ? null : Number(b.latitude);
+  const longitude = b.longitude == null || b.longitude === '' ? null : Number(b.longitude);
+  if (latitude == null || longitude == null || !Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) throw fail('حدد موقع التوصيل على الخريطة أولاً');
+  const locationUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
   if (name.length < 2) throw fail('اكتب الاسم');
   if (!/^\+?\d{8,15}$/.test(phone)) throw fail('رقم الهاتف غير صحيح');
   if (address.length < 5) throw fail('اكتب العنوان بالتفصيل');
@@ -176,8 +180,8 @@ async function createOrder(req, env) {
   const fee = freeOver > 0 && subtotal >= freeOver ? 0 : Number(s.delivery_fee) || 0;
   const total = Math.round((subtotal + fee) * 100) / 100;
 
-  const res = await env.DB.prepare(`INSERT INTO orders (customer_name, phone, address, notes, items, subtotal, delivery_fee, total)
-    VALUES (?,?,?,?,?,?,?,?)`).bind(name, phone, address, notes, JSON.stringify(items), subtotal, fee, total).run();
+  const res = await env.DB.prepare(`INSERT INTO orders (customer_name, phone, address, notes, items, subtotal, delivery_fee, total, latitude, longitude, location_url)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(name, phone, address, notes, JSON.stringify(items), subtotal, fee, total, latitude, longitude, locationUrl).run();
   const id = res.meta.last_row_id;
   return json({ id, order_no: 1000 + id, items, subtotal, delivery_fee: fee, total, status: 'new' }, 201);
 }
