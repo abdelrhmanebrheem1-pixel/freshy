@@ -217,7 +217,7 @@ async function deliveryLogin(req, env) {
 async function deliveryApi(req, env, p, m) {
   if (p === '/api/delivery/me' && m === 'GET') return json({ ok: true });
   if (p === '/api/delivery/orders' && m === 'GET') {
-    const { results } = await env.DB.prepare("SELECT * FROM orders WHERE driver_name != '' AND status IN ('preparing','delivering') ORDER BY id DESC LIMIT 200").all();
+    const { results } = await env.DB.prepare("SELECT * FROM orders WHERE status IN ('new','preparing','delivering') ORDER BY id DESC LIMIT 200").all();
     return json(results.map((o) => ({ ...o, order_no: 1000 + o.id, items: JSON.parse(o.items) })));
   }
   const parts = p.split('/');
@@ -225,7 +225,7 @@ async function deliveryApi(req, env, p, m) {
   if (match && m === 'PUT') {
     const id = +match[1], b = await req.json().catch(() => ({}));
     if (!['delivering','completed'].includes(b.status)) throw fail('حالة غير صحيحة');
-    const result = await env.DB.prepare("UPDATE orders SET status = ? WHERE id = ? AND driver_name != '' AND status IN ('preparing','delivering')").bind(b.status, id).run();
+    const result = await env.DB.prepare("UPDATE orders SET status = ? WHERE id = ? AND status IN ('new','preparing','delivering')").bind(b.status, id).run();
     if (!result.meta.changes) throw fail('الطلب غير مسند إلى الدليفري', 404);
     return json({ ok: true });
   }
