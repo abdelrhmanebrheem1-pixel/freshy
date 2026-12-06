@@ -211,3 +211,6 @@ button:hover,.btn:hover,.add:hover{filter:brightness(.96)}
 /* محدد موقع التوصيل */
 #deliveryMap{height:280px;width:100%;border:1px solid var(--line);border-radius:14px;z-index:1;background:#eee}.map-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.selected-location{font-size:.85rem;color:var(--ok);font-weight:700}.map-link{display:inline-flex;align-items:center;gap:5px;color:var(--red);font-weight:800;text-decoration:underline}
 @media(max-width:520px){#deliveryMap{height:250px}}
+
+/* Mobile map center selection */
+#deliveryMap{position:relative;touch-action:pan-x pan-y}.map-center-pin{position:absolute;z-index:500;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:#c62320;font-size:28px;line-height:1;text-shadow:0 1px 4px #fff,1px 0 4px #fff,-1px 0 4px #fff}.map-confirm{display:block;width:100%;margin-top:10px;min-height:48px;font-weight:800}
