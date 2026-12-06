@@ -223,7 +223,7 @@ async function deliveryApi(req, env, p, m) {
   const parts = p.split('/');
   const match = parts.length === 5 && parts[1] === 'api' && parts[2] === 'delivery' && parts[3] === 'orders' && /^[0-9]+$/.test(parts[4]) ? [p, parts[4]] : null;
   if (match && m === 'PUT') {
-    const id = +match[1], b = await req.json().catch(() => ({}));
+    const id = +match[2], b = await req.json().catch(() => ({}));
     if (!['delivering','completed'].includes(b.status)) throw fail('حالة غير صحيحة');
     const result = await env.DB.prepare("UPDATE orders SET status = ? WHERE id = ? AND status IN ('new','preparing','delivering')").bind(b.status, id).run();
     if (!result.meta.changes) throw fail('الطلب غير مسند إلى الدليفري', 404);
