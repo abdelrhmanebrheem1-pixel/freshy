@@ -163,15 +163,60 @@
   }
   let deliveryMap = null, deliveryMarker = null;
   function initDeliveryMap() {
-    const el = $('#deliveryMap'); if (!el || !window.L) { $('#locationStatus').textContent = 'تعذر تحميل الخريطة؛ حدّث الصفحة وحاول مرة أخرى'; return; }
+    const el = $('#deliveryMap');
+    if (!el || !window.L) { $('#locationStatus').textContent = 'تعذر تحميل الخريطة؛ تأكد من الإنترنت ثم حدّث الصفحة'; return; }
     if (deliveryMap) { deliveryMap.remove(); deliveryMap = null; deliveryMarker = null; }
-    deliveryMap = L.map(el).setView([29.3084, 30.8428], 14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(deliveryMap);
-    const putPin = (p) => { if (deliveryMarker) deliveryMarker.setLatLng(p); else { deliveryMarker = L.marker(p, { draggable: true }).addTo(deliveryMap); deliveryMarker.on('dragend', () => putPin(deliveryMarker.getLatLng())); } $('#deliveryLat').value = p.lat.toFixed(7); $('#deliveryLng').value = p.lng.toFixed(7); $('#selectedLocation').textContent = `تم تحديد الموقع: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`; $('#locationStatus').textContent = 'يمكنك تحريك الدبوس لضبط المكان بدقة'; };
-    deliveryMap.on('click', e => putPin(e.latlng));
-    $('#confirmMapCenter').onclick = () => { const center = deliveryMap.getCenter(); putPin(center); toast('تم حفظ موقع التوصيل على الخريطة'); };
-    $('#locateMe').onclick = () => { if (!navigator.geolocation) return toast('تحديد الموقع غير مدعوم'); $('#locationStatus').textContent = 'جاري تحديد موقعك...'; navigator.geolocation.getCurrentPosition(pos => { const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }; deliveryMap.setView(p, 17); putPin(p); }, () => { $('#locationStatus').textContent = 'لم نتمكن من تحديد موقعك؛ اضغط على الخريطة لوضع الدبوس يدوياً'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }); };
-    setTimeout(() => deliveryMap.invalidateSize(true), 250); setTimeout(() => deliveryMap.invalidateSize(true), 700);
+    deliveryMap = L.map(el, { zoomControl: true }).setView([29.3084, 30.8428], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, attribution: '&copy; OpenStreetMap' }).addTo(deliveryMap);
+    let accuracyCircle = null;
+    const putPin = (p, accuracy) => {
+      if (deliveryMarker) deliveryMarker.setLatLng(p);
+      else {
+        deliveryMarker = L.marker(p, { draggable: true, autoPan: true }).addTo(deliveryMap);
+        deliveryMarker.on('dragend', () => {
+          const pos = deliveryMarker.getLatLng();
+          putPin(pos);
+        });
+      }
+      $('#deliveryLat').value = p.lat.toFixed(7);
+      $('#deliveryLng').value = p.lng.toFixed(7);
+      $('#selectedLocation').textContent = accuracy
+        ? `تم تحديد موقعك بدقة تقريبية ${Math.round(accuracy)} متر. راجع الدبوس قبل التأكيد.`
+        : `تم تحديد الموقع: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} — يمكنك سحب الدبوس للمكان الصحيح`;
+      if (accuracy && accuracyCircle) { accuracyCircle.setLatLng(p); accuracyCircle.setRadius(accuracy); }
+      else if (accuracy) accuracyCircle = L.circle(p, { radius: accuracy, color: '#c62320', fillOpacity: 0.12 }).addTo(deliveryMap);
+      if (!accuracy && accuracyCircle) { deliveryMap.removeLayer(accuracyCircle); accuracyCircle = null; }
+      $('#locationStatus').textContent = accuracy
+        ? 'الدائرة توضح هامش دقة GPS. لو الدبوس مش فوق بابك، اسحبه للمكان الصحيح.'
+        : 'تم حفظ النقطة. اسحب الدبوس ليكون على مدخل البيت أو العمارة.';
+    };
+    const locate = () => {
+      if (!navigator.geolocation) { $('#locationStatus').textContent = 'المتصفح لا يدعم تحديد الموقع. اسمح بالموقع من إعدادات الجهاز أو حدد الدبوس يدويًا.'; return; }
+      $('#locationStatus').textContent = 'جاري تحديد موقعك من GPS بدقة عالية… انتظر قليلًا';
+      navigator.geolocation.getCurrentPosition(pos => {
+        const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const accuracy = pos.coords.accuracy || 9999;
+        deliveryMap.setView(p, accuracy <= 30 ? 19 : 18, { animate: true });
+        putPin(p, accuracy);
+        if (accuracy > 100) $('#locationStatus').textContent = `إشارة GPS غير دقيقة حاليًا (هامش الخطأ حوالي ${Math.round(accuracy)} متر). اخرج لمكان مفتوح واضغط تحديد موقعي مرة أخرى، أو اسحب الدبوس يدويًا.`;
+      }, err => {
+        const msg = err.code === 1
+          ? 'إذن الموقع مرفوض. من إعدادات iPhone > الخصوصية والأمان > خدمات الموقع، فعّل الموقع للمتصفح، ثم اختر السماح أثناء الاستخدام.'
+          : err.code === 2
+            ? 'تعذر استقبال GPS. فعّل خدمات الموقع والإنترنت، وجرّب من مكان مفتوح.'
+            : 'انتهى وقت تحديد GPS. اضغط المحاولة مرة أخرى وانتظر حتى يكتمل التحديد.';
+        $('#locationStatus').textContent = msg;
+      }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+    };
+    deliveryMap.on('click', e => { putPin(e.latlng); deliveryMap.setView(e.latlng, Math.max(deliveryMap.getZoom(), 18)); });
+    $('#confirmMapCenter').onclick = () => {
+      const center = deliveryMap.getCenter();
+      putPin(center);
+      toast('تم حفظ النقطة الموجودة في منتصف الخريطة');
+    };
+    $('#locateMe').onclick = locate;
+    setTimeout(() => { deliveryMap.invalidateSize(true); locate(); }, 350);
+    setTimeout(() => deliveryMap.invalidateSize(true), 900);
   }
   async function submitOrder(e) {
     e.preventDefault();
