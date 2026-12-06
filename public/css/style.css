@@ -207,3 +207,7 @@ button:hover,.btn:hover,.add:hover{filter:brightness(.96)}
 .btn{background:var(--red)}
 .btn.ghost{color:var(--red);border-color:var(--red)}
 @media(max-width:640px){.hero-brand{justify-content:center;text-align:center;gap:12px}.hero-brand:after{display:none}}
+
+/* محدد موقع التوصيل */
+#deliveryMap{height:280px;width:100%;border:1px solid var(--line);border-radius:14px;z-index:1;background:#eee}.map-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.selected-location{font-size:.85rem;color:var(--ok);font-weight:700}.map-link{display:inline-flex;align-items:center;gap:5px;color:var(--red);font-weight:800;text-decoration:underline}
+@media(max-width:520px){#deliveryMap{height:250px}}
