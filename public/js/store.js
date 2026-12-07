@@ -268,7 +268,9 @@
   async function submitOrder(e) {
     e.preventDefault();
     const f = e.target, err = $('#ckErr'), btn = f.querySelector('button[type=submit]');
-    const c = { name: f.name.value.trim(), phone: latin(f.phone.value.trim()), address: f.address.value.trim(), notes: f.notes.value.trim() };
+    const locationLabel = $('#deliveryMap')?.dataset.locationLabel || '';
+    const typedAddress = f.address.value.trim();
+    const c = { name: f.name.value.trim(), phone: latin(f.phone.value.trim()), address: locationLabel ? typedAddress + ' — العنوان المحدد على الخريطة: ' + locationLabel : typedAddress, notes: f.notes.value.trim() };
     if (c.name.length < 2) return (err.textContent = 'اكتب الاسم');
     if (!/^\+?\d{8,15}$/.test(c.phone.replace(/[\s-]/g, ''))) return (err.textContent = 'رقم الهاتف غير صحيح');
     if (c.address.length < 5) return (err.textContent = 'اكتب العنوان بالتفصيل');
