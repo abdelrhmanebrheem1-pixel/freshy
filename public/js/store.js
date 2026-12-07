@@ -239,11 +239,12 @@
           if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
           if (pos.coords.accuracy <= 25) finish();
         }, err => {
+          if (best && err.code !== 1) { finish(); return; }
           if (watch !== null) navigator.geolocation.clearWatch(watch);
           done = true;
           $('#locationStatus').textContent = err.code === 1
             ? 'إذن الموقع مرفوض. فعّل الموقع الدقيق للمتصفح من إعدادات الجهاز ثم أعد المحاولة.'
-            : 'تعذر استقبال GPS. فعّل خدمات الموقع وجرّب من مكان مفتوح أو حدد الدبوس يدويًا.';
+            : 'لم تصل قراءة GPS صالحة. فعّل خدمات الموقع وجرّب من مكان مفتوح أو حدد الدبوس يدويًا.';
         }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
         setTimeout(finish, 22000);
       } catch {
